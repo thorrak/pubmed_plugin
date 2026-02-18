@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "pubmed-marketplace",
+  "description": "PubMed biomedical literature research plugin for Claude Code",
+  "owner": {
+    "name": "jbeeler",
+    "url": "https://github.com/thorrak"
+  },
+  "plugins": [
+    {
+      "name": "pubmed",
+      "description": "Search PubMed, retrieve articles, format citations, plan systematic reviews, and visualize publication trends via the NCBI PubMed API",
+      "version": "0.1.0",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/thorrak/pubmed_plugin.git"
+      },
+      "category": "research"
+    }
+  ]
+}

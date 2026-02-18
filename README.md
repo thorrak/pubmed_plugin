@@ -25,31 +25,49 @@ node --version   # must be v20.0.0 or higher
 
 ## Installation
 
-### Option 1: Load at startup (recommended for regular use)
+### Option 1: Marketplace (Recommended)
 
-Pass the plugin directory to Claude Code each time you start it:
+This repo is a Claude Code plugin marketplace. Add it once and install the plugin in seconds.
 
-```bash
-cc --plugin-dir /path/to/pubmed_custom_plugin
+**Step 1: Add the marketplace**
+
+In Claude Code, run `/plugins`, select **Manage marketplaces**, and add:
+
+```
+thorrak/pubmed_plugin
 ```
 
-Or set it permanently in your Claude Code config (`~/.claude/config.json` or via `cc config`):
+**Step 2: Install the plugin**
+
+```
+/plugins install pubmed@pubmed-marketplace
+```
+
+**Step 3: Restart Claude Code** (required for the MCP server to start)
+
+**Step 4: Verify**
+
+```
+/pubmed:setup
+```
+
+---
+
+### Option 2: Local / development install
+
+Clone the repo and point Claude Code at it:
+
+```bash
+git clone https://github.com/thorrak/pubmed_plugin.git
+cc --plugin-dir /path/to/pubmed_plugin
+```
+
+Or set it permanently in your Claude Code config:
 
 ```json
 {
-  "pluginDirs": ["/path/to/pubmed_custom_plugin"]
+  "pluginDirs": ["/path/to/pubmed_plugin"]
 }
-```
-
-### Option 2: Copy into a project (for project-specific use)
-
-Copy the plugin directory into your project's `.claude-plugin/` local plugins folder, then enable it in your project's Claude Code settings.
-
-### Option 3: Clone directly
-
-```bash
-git clone https://github.com/jbeeler/pubmed_custom_plugin.git
-cc --plugin-dir /path/to/pubmed_custom_plugin
 ```
 
 ### After installation
