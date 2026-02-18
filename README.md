@@ -13,43 +13,113 @@ A Claude Code plugin that integrates the [`@cyanheads/pubmed-mcp-server`](https:
 
 ## Prerequisites
 
-- **Node.js ≥ 20.0.0** — [download here](https://nodejs.org/)
-- **NCBI API Key** — optional but recommended; allows 10 req/s instead of 3 req/s
+- **Claude Code** — install with `npm install -g @anthropic-ai/claude-code`
+- **Node.js ≥ 20.0.0** — required to run the MCP server; [download here](https://nodejs.org/)
+- **npx** — included with Node.js/npm
+- **Internet access** — to reach the NCBI PubMed API
+
+Verify your Node.js version:
+```bash
+node --version   # must be v20.0.0 or higher
+```
 
 ## Installation
 
-Install the plugin via Claude Code's plugin manager or by pointing to this directory:
+### Option 1: Load at startup (recommended for regular use)
+
+Pass the plugin directory to Claude Code each time you start it:
 
 ```bash
 cc --plugin-dir /path/to/pubmed_custom_plugin
 ```
 
-After enabling the plugin, restart Claude Code to start the MCP server.
+Or set it permanently in your Claude Code config (`~/.claude/config.json` or via `cc config`):
+
+```json
+{
+  "pluginDirs": ["/path/to/pubmed_custom_plugin"]
+}
+```
+
+### Option 2: Copy into a project (for project-specific use)
+
+Copy the plugin directory into your project's `.claude-plugin/` local plugins folder, then enable it in your project's Claude Code settings.
+
+### Option 3: Clone directly
+
+```bash
+git clone https://github.com/jbeeler/pubmed_custom_plugin.git
+cc --plugin-dir /path/to/pubmed_custom_plugin
+```
+
+### After installation
+
+1. Restart Claude Code (required for MCP server to start)
+2. Run `/mcp` in Claude Code — you should see a `pubmed` server listed with five tools
+3. Run `/pubmed:setup` to verify everything is working
 
 ## Configuration
 
-### NCBI API Key (Recommended)
+### NCBI API Key (Strongly Recommended)
+
+Without an API key, NCBI limits requests to **3/second**. With one, the limit is **10/second**. For any serious research workload (systematic reviews, bulk fetches), the key is effectively required.
+
+**Step 1: Create a free NCBI account**
+
+Go to https://www.ncbi.nlm.nih.gov/ and sign up.
+
+**Step 2: Generate an API key**
+
+1. Sign in and go to **Account Settings**
+2. Click **API Key Management**
+3. Click **Create an API Key**
+4. Copy the 36-character key
+
+**Step 3: Set the environment variable**
+
+Add to your shell profile (`~/.zshrc`, `~/.bashrc`, or `~/.profile`):
 
 ```bash
-export NCBI_API_KEY="your_ncbi_api_key_here"
+export NCBI_API_KEY="your_api_key_here"
 ```
 
-Add to your shell profile (`~/.zshrc` or `~/.bashrc`) to persist across sessions.
+Reload your shell:
+```bash
+source ~/.zshrc   # or ~/.bashrc
+```
 
-To obtain a free key: https://www.ncbi.nlm.nih.gov/account/ → Account Settings → API Key Management
+The MCP server reads `NCBI_API_KEY` automatically — no other configuration needed.
+
+### MCP Server Version
+
+The plugin is pinned to `@cyanheads/pubmed-mcp-server@1.4.5` in `.mcp.json`. To use a different version, edit `.mcp.json`:
+
+```json
+"args": ["-y", "@cyanheads/pubmed-mcp-server@<version>"]
+```
 
 ### Verify Setup
 
-Run the setup command in Claude Code:
+Run the built-in diagnostic command in Claude Code:
+
 ```
 /pubmed:setup
 ```
 
-This checks Node.js version, NCBI API key status, and MCP server connectivity.
+This performs four checks and reports results:
+
+| Check | Description |
+|-------|-------------|
+| Node.js (≥20) | Verifies runtime is installed and meets version requirement |
+| npx | Verifies package runner is available |
+| NCBI API Key | Checks whether `NCBI_API_KEY` is set in the environment |
+| MCP Connection | Attempts a live search to confirm the MCP server is running |
 
 ## Usage
 
-Once installed, Claude automatically uses the PubMed skill for research queries. Example prompts:
+Once installed, Claude automatically activates the PubMed skill when you ask research questions. No slash command needed for searches — just ask naturally.
+
+### Example prompts
 
 ```
 Search PubMed for recent randomized controlled trials on semaglutide in NASH
@@ -64,23 +134,27 @@ Plan a systematic literature review on GLP-1 agonists and liver disease
 ```
 
 ```
-Show me publication trends on mRNA vaccines from 2015 to 2024
+Show me publication trends on mRNA vaccines from 2015 to 2024 as a bar chart
 ```
 
 ```
-Get the abstracts for PMIDs 35486828, 34577062, and 24475906
+Get the full abstracts for PMIDs 35486828, 34577062, and 24475906
+```
+
+```
+Find all papers similar to PMID 33264437 and export citations in APA format
 ```
 
 ## MCP Tools
 
-The plugin exposes five tools from the PubMed MCP server:
+The plugin exposes five tools from the PubMed MCP server (prefixed as `mcp__plugin_pubmed_pubmed__*`):
 
 | Tool | Description |
 |------|-------------|
-| `pubmed_search_articles` | Search PubMed by query with filters |
-| `pubmed_fetch_contents` | Retrieve full metadata for known PMIDs |
-| `pubmed_article_connections` | Find related articles and export citations |
-| `pubmed_research_agent` | Generate systematic review research plans |
+| `pubmed_search_articles` | Search PubMed by query with filters, date ranges, and publication type |
+| `pubmed_fetch_contents` | Retrieve full metadata and abstracts for known PMIDs |
+| `pubmed_article_connections` | Find related/citing articles and export formatted citations |
+| `pubmed_research_agent` | Generate structured systematic literature review plans |
 | `pubmed_generate_chart` | Create PNG visualizations of publication data |
 
 ## Plugin Structure
@@ -88,31 +162,51 @@ The plugin exposes five tools from the PubMed MCP server:
 ```
 pubmed_custom_plugin/
 ├── .claude-plugin/
-│   └── plugin.json              # Plugin manifest
+│   └── plugin.json                    # Plugin manifest (name, version, metadata)
 ├── commands/
-│   └── setup.md                 # /pubmed:setup command
+│   └── setup.md                       # /pubmed:setup diagnostic command
 ├── skills/
 │   └── pubmed-research/
-│       ├── SKILL.md             # Core skill (auto-loads for PubMed queries)
+│       ├── SKILL.md                   # Core skill (auto-loads for PubMed queries)
 │       └── references/
-│           ├── tool-reference.md      # Complete tool parameter docs
-│           ├── research-workflows.md  # Step-by-step workflow guides
-│           └── setup-and-config.md    # Configuration and troubleshooting
-├── .mcp.json                    # MCP server configuration
+│           ├── tool-reference.md      # Complete parameter docs for all 5 tools
+│           ├── research-workflows.md  # Six end-to-end workflow walkthroughs
+│           └── setup-and-config.md    # NCBI key setup, advanced config, troubleshooting
+├── .mcp.json                          # MCP server configuration (stdio transport)
 ├── .gitignore
+├── LICENSE
 └── README.md
 ```
 
 ## Troubleshooting
 
-See `skills/pubmed-research/references/setup-and-config.md` for detailed troubleshooting.
+**MCP server not appearing in `/mcp`**
+- Restart Claude Code after enabling the plugin — the MCP server starts at launch
+- Verify Node.js ≥ 20 is installed: `node --version`
+- Test the server manually: `npx -y @cyanheads/pubmed-mcp-server@1.4.5`
+- Check Claude Code debug logs: `claude --debug`
 
-**MCP server not appearing in `/mcp`:** Restart Claude Code after enabling the plugin.
+**Rate limit errors during searches**
+- Set `NCBI_API_KEY` (see Configuration above) — raises limit from 3 to 10 req/s
+- Batch PMID fetches: pass multiple PMIDs in one `pubmed_fetch_contents` call
+- Reduce `maxResults` for exploratory searches
 
-**Rate limit errors:** Set `NCBI_API_KEY` (see above).
+**Node.js version too old**
+- Check current version: `node --version`
+- Upgrade at https://nodejs.org/ or via a version manager like `nvm`
 
-**Node.js version error:** Upgrade to Node.js 20+: https://nodejs.org/
+**`npx` not found**
+- Reinstall Node.js — npx is bundled with npm ≥ 5.2
+- Or install separately: `npm install -g npx`
+
+**Server crashes silently**
+- Enable debug logging in `.mcp.json`: change `"MCP_LOG_LEVEL": "warning"` to `"debug"`
+- Check logs directory if `LOGS_DIR` is configured
+
+See `skills/pubmed-research/references/setup-and-config.md` for more detailed troubleshooting.
 
 ## License
 
-The plugin configuration and skill content are released under MIT. The `@cyanheads/pubmed-mcp-server` package is licensed under Apache 2.0.
+Licensed under the [Apache License 2.0](LICENSE).
+
+The `@cyanheads/pubmed-mcp-server` package is also licensed under Apache 2.0.
