@@ -1,0 +1,9 @@
+{
+  "name": "pubmed",
+  "version": "0.1.0",
+  "description": "Integrates the PubMed MCP server for biomedical literature search, article retrieval, citation formatting, and research planning",
+  "author": {
+    "name": "jbeeler"
+  },
+  "keywords": ["pubmed", "research", "biomedical", "literature", "citations", "mcp"]
+}
